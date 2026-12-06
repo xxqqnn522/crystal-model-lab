@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>晶体模型实验室</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #09131f;
+      --surface: #101e2e;
+      --border: #293e52;
+      --text: #e6eff7;
+      --muted: #b2c3d4;
+      --accent: #65dbc8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font: 15px/1.6 system-ui, sans-serif;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 18px;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 36px clamp(20px, 4vw, 64px) 24px;
+    }
+
+    header small {
+      color: var(--accent);
+      letter-spacing: 0.18em;
+    }
+
+    header span { color: var(--muted); }
+
+    h1 {
+      margin: 6px 0 0;
+      font-size: clamp(26px, 4vw, 36px);
+      line-height: 1.2;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 18px;
+      line-height: 1.4;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr) minmax(230px, 280px);
+      align-items: start;
+      gap: 24px;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 12px clamp(20px, 4vw, 64px) 36px;
+    }
+
+    aside, section {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface);
+    }
+
+    aside { padding: 24px; }
+
+    nav, .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    nav { flex-direction: column; }
+
+    button {
+      padding: 9px 12px;
+      border: 1px solid #3d536b;
+      border-radius: 9px;
+      background: #1a2b3f;
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    nav button { text-align: left; }
+
+    button.active, button:hover {
+      border-color: var(--accent);
+      background: #164a48;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    p { margin: 0 0 16px; color: var(--muted); }
+    p:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      margin-top: 16px;
+    }
+
+    label + .hint { margin-top: 16px; }
+    input { accent-color: var(--accent); }
+
+    input[type="range"] {
+      display: block;
+      width: 100%;
+      margin: 8px 0 0;
+    }
+
+    .stage { overflow: hidden; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: clamp(390px, 47vw, 530px);
+      background: radial-gradient(ellipse at center, #182e48, #0d1929 75%);
+      touch-action: none;
+    }
+
+    .badge {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      color: var(--accent);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      padding: 12px 20px;
+    }
+
+    .toolbar {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .hint { color: var(--muted); font-size: 13px; }
+    .stage-hint { padding: 0 20px 18px; }
+
+    .stat { font-size: 32px; color: var(--accent); }
+
+    hr {
+      margin: 20px 0;
+      border: 0;
+      border-top: 1px solid var(--border);
+    }
+
+    footer {
+      padding: 0 20px 28px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 1040px) {
+      main { grid-template-columns: 205px minmax(0, 1fr); }
+      aside:last-child { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 650px) {
+      header { display: block; padding-top: 26px; }
+      header span { display: block; margin-top: 8px; }
+      main { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+      aside { padding: 18px; }
+      nav { flex-direction: row; }
+      nav button { flex: 1 1 135px; }
+      canvas { height: 340px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div><small>CHEMISTRY · 3D LAB</small>
+      <h1>晶体模型实验室</h1>
+    </div>
+    <span>从空间结构，理解物质世界</span>
+  </header>
+  <main>
+    <aside>
+      <h2>选择晶体</h2>
+      <nav id="nav"></nav>
+      <label><input id="auto" type="checkbox" checked> 自动旋转</label>
+      <label><input id="bonds" type="checkbox" checked> 显示近邻连线</label>
+      <label>原子显示大小<input id="size" type="range" min="5" max="22" value="12"></label>
+      <p class="hint">连线表示近邻关系；离子晶体连线不代表共价键。球体大小为教学示意。</p>
+    </aside>
+    <section class="stage">
+      <div class="badge" id="badge">
+      </div>
+      <canvas id="view" aria-label="可拖动旋转的三维晶胞模型"></canvas>
+      <div class="legend"><span style="color:#65dbc8" id="legend1"></span><span style="color:#b49aff" id="legend2"></span>
+      </div>
+      <div class="toolbar">
+        <button id="reset">重置视角</button>
+        <button id="empty">清空搭建</button>
+        <button id="step">添加下一组</button>
+        <button id="full">完整模型</button>
+        <button id="plus">放大 ＋</button>
+        <button id="minus">缩小 −</button>
+      </div>
+      <div class="hint stage-hint">拖动旋转 · 滚轮缩放 · “添加下一组”按位置分组搭建；石墨按层搭建
+      </div>
+    </section>
+    <aside><small style="color:#60dfc3">STRUCTURE NOTES</small>
+      <h2 id="title"></h2>
+      <p id="type"></p>
+      <div class="stat" id="coord">
+      </div>
+      <p>配位数</p>
+      <hr>
+      <h2>晶胞计数</h2>
+      <p id="count"></p>
+      <h2>考点提示</h2>
+      <p id="note"></p>
+      <p class="hint">均摊规则：顶点 1/8，棱心 1/4，面心 1/2，体内 1。配位数按无限晶体计算，边界球在当前晶胞内的连线数量可能较少。</p>
+    </aside>
+  </main>
+  <footer>高中化学 · 晶胞结构学习工具 ｜ 理想结构示意，非真实离子半径比例</footer>
+
+  <script>
+    const models=[{name:'氯化钠 NaCl',type:'离子晶体 · 岩盐结构',coord:'6 : 6',count:'Na⁺：12×¼ + 1 = 4<br>Cl⁻：8×⅛ + 6×½ = 4<br>每晶胞 4 个 NaCl 化学式单位',note:'每个离子被 6 个异号离子包围，构成正八面体；同号离子的最近邻有 12 个。',a:'Cl⁻',b:'Na⁺',kind:'salt'},{name:'氯化铯 CsCl',type:'离子晶体 · CsCl 型结构',coord:'8 : 8',count:'Cl⁻：8×⅛ = 1<br>Cs⁺：1 = 1<br>每晶胞 1 个 CsCl 化学式单位',note:'中心离子与八个顶点异号离子等距。两类粒子不同，不应直接称为体心立方金属晶格。',a:'Cl⁻',b:'Cs⁺',kind:'cs'},{name:'金刚石 C',type:'共价晶体 · 空间网状结构',coord:'4',count:'8×⅛ + 6×½ + 4 = 8 个 C 原子',note:'每个碳原子形成 4 个共价键，呈正四面体排列，键角约 109.5°。晶体中不存在独立的 C 分子。',a:'C',b:'',kind:'diamond'},{name:'简单立方',type:'金属晶体 · 简单立方示意',coord:'6',count:'8×⅛ = 1 个原子',note:'原子沿棱相切：a = 2r。空间利用率约 52%。',a:'金属原子',b:'',kind:'sc'},{name:'体心立方',type:'金属晶体 · 如 α-Fe',coord:'8',count:'8×⅛ + 1 = 2 个原子',note:'原子沿体对角线相切：√3a = 4r。空间利用率约 68%。',a:'金属原子',b:'',kind:'bcc'},{name:'面心立方',type:'金属晶体 · 如 Cu、Al',coord:'12',count:'8×⅛ + 6×½ = 4 个原子',note:'原子沿面对角线相切：√2a = 4r。空间利用率约 74%。',a:'金属原子',b:'',kind:'fcc'}];
+    models.push(...[{"name":"石墨 C","kind":"graphite","type":"层状结构 · AB 堆叠片段（非完整晶胞）","coord":"层内 3","count":"每个六元环的碳原子由 3 个环共用，平均每环 6×⅓ = 2 个 C。图中为有限三层片段，边缘原子不满足完整配位。","note":"层内为六角蜂窝网，共价键夹角 120°；层间作用较弱，易滑动。离域电子使石墨能够导电。分步搭建依次添加 A、B、A 三层；层间距为示意。","a":"C","b":""},{"name":"氟化钙 CaF₂","kind":"fluorite","type":"离子晶体 · 萤石型结构","coord":"Ca²⁺ 8 / F⁻ 4","count":"Ca²⁺：8×⅛ + 6×½ = 4<br>F⁻：8 个体内位置 = 8<br>每晶胞 4 个 CaF₂ 化学式单位。","note":"Ca²⁺ 构成面心立方排列，F⁻ 占据全部 8 个四面体空隙。连线仅表示异号离子的近邻关系。","a":"Ca²⁺","b":"F⁻"},{"name":"晶体硅 Si","kind":"silicon","type":"共价晶体 · 金刚石型结构","coord":"4","count":"8×⅛ + 6×½ + 4 = 8 个 Si 原子。","note":"每个 Si 与四个相邻 Si 形成共价键，呈正四面体排列。晶体中没有独立的 Si 分子；晶体硅是常见半导体材料。","a":"Si","b":""},{"name":"干冰 CO₂","kind":"ice","type":"分子晶体 · 分子中心排列示意","coord":"12（分子近邻）","count":"CO₂ 分子中心：8×⅛ + 6×½ = 4 个分子。每个球表示一个完整 CO₂ 分子。","note":"本图只展示分子中心的面心立方排列，不展示分子取向。CO₂ 分子内部为直线形 O=C=O；升华主要克服分子间作用，不破坏分子内共价键。","a":"CO₂ 分子中心","b":""}]);
+    const $=id=>document.getElementById(id),c=$('view'),ctx=c.getContext('2d');let points=[],groups=3,model,rx=-.4,ry=.6,zoom=1,drag=false,last;const corners=[];for(let x of [0,1])for(let y of [0,1])for(let z of [0,1])corners.push([x,y,z]);const faces=[[0,.5,.5],[1,.5,.5],[.5,0,.5],[.5,1,.5],[.5,.5,0],[.5,.5,1]];
+    function select(i){model=models[i];points=[];const add=(p,t,g)=>points.push({p,t,g});corners.forEach(p=>add(p,0,1));if(['salt','diamond','fcc','fluorite','silicon','ice'].includes(model.kind))faces.forEach(p=>add(p,0,2));if(['cs','bcc'].includes(model.kind))add([.5,.5,.5],model.kind==='cs'?1:0,2);if(model.kind==='salt'){for(let axis=0;axis<3;axis++)for(let a of [0,1])for(let b of [0,1]){let p=[a,b];p.splice(axis,0,.5);add(p,1,2)}add([.5,.5,.5],1,3)}if(['diamond','silicon'].includes(model.kind))[[.25,.25,.25],[.25,.75,.75],[.75,.25,.75],[.75,.75,.25]].forEach(p=>add(p,0,3));if(model.kind==='fluorite')for(let x of [.25,.75])for(let y of [.25,.75])for(let z of [.25,.75])add([x,y,z],1,3);
+    if(model.kind==='graphite'){points=[];const seen=new Set();const r=.105;for(let layer=0;layer<3;layer++)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let k=0;k<6;k++){let a=k*Math.PI/3,x=.5+1.5*r*i+r*Math.cos(a)+(layer===1?r:0),z=.5+Math.sqrt(3)*r*(j+i/2)+r*Math.sin(a),y=.18+layer*.32,key=[x,y,z].map(v=>v.toFixed(5)).join(',');if(!seen.has(key)){seen.add(key);add([x,y,z],0,layer+1)}}}
+    groups=3;for(let id of ['title','type','coord','count','note'])$(id).innerHTML=model[id==='title'?'name':id];$('legend1').textContent='● '+model.a;$('legend2').textContent=model.b?'● '+model.b:'';document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('active',i===j));}
+    models.forEach((m,i)=>{let b=document.createElement('button');b.textContent=m.name;b.onclick=()=>select(i);$('nav').append(b)});function project(p,w,h){let [x,y,z]=p.map(v=>v-.5);let X=x*Math.cos(ry)+z*Math.sin(ry),Z=-x*Math.sin(ry)+z*Math.cos(ry),Y=y*Math.cos(rx)-Z*Math.sin(rx);Z=y*Math.sin(rx)+Z*Math.cos(rx);let s=Math.min(w,h)*.58*zoom;return{x:w/2+X*s,y:h/2+Y*s,z:Z,s}}
+    function line(a,b,color,width=1){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+    function draw(){let w=c.clientWidth,h=c.clientHeight,d=window.devicePixelRatio||1;if(c.width!==w*d||c.height!==h*d){c.width=w*d;c.height=h*d}ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);if($('auto').checked&&!drag)ry+=.003;let visible=points.filter(p=>p.g<=groups),v=visible.map(p=>({...p,...project(p.p,w,h)}));if(model.kind!=='graphite')corners.forEach((p,i)=>corners.forEach((q,j)=>{if(j>i&&p.reduce((s,n,k)=>s+Math.abs(n-q[k]),0)===1)line(project(p,w,h),project(q,w,h),'#40546a')}));let target={graphite:.105,fluorite:Math.sqrt(3)/4,silicon:Math.sqrt(3)/4,ice:Math.SQRT1_2,salt:.5,cs:Math.sqrt(3)/2,diamond:Math.sqrt(3)/4,sc:1,bcc:Math.sqrt(3)/2,fcc:Math.SQRT1_2}[model.kind];if($('bonds').checked)v.forEach((p,i)=>v.slice(i+1).forEach(q=>{let dist=Math.hypot(...p.p.map((n,k)=>n-q.p[k]));if(Math.abs(dist-target)<.001 && (model.kind!=='fluorite'||p.t!==q.t))line(p,q,'#72999e',2)}));v.sort((a,b)=>a.z-b.z).forEach(p=>{let r=Number($('size').value)*zoom*(1+p.z*.15),g=ctx.createRadialGradient(p.x-r*.3,p.y-r*.4,0,p.x,p.y,r);g.addColorStop(0,p.t?'#ede5ff':'#dcfff7');g.addColorStop(.4,p.t?'#b49aff':'#65dbc8');g.addColorStop(1,p.t?'#50417a':'#216c66');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill()});$('badge').textContent=`${model.name} · 已搭建 ${visible.length} / ${points.length} 个位置`;requestAnimationFrame(draw)}
+    c.onpointerdown=e=>{drag=true;last=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(drag){ry+=(e.clientX-last[0])*.008;rx+=(e.clientY-last[1])*.008;last=[e.clientX,e.clientY]}};c.onpointerup=c.onpointercancel=()=>drag=false;function scale(v){zoom=Math.max(.45,Math.min(1.8,zoom*v))}c.addEventListener('wheel',e=>{e.preventDefault();scale(e.deltaY>0?.92:1.08)},{passive:false});$('plus').onclick=()=>scale(1.1);$('minus').onclick=()=>scale(.9);$('reset').onclick=()=>{rx=-.4;ry=.6;zoom=1};$('empty').onclick=()=>groups=0;$('step').onclick=()=>groups=Math.min(3,groups+1);$('full').onclick=()=>groups=3;select(0);draw();
+  </script>
+</body>
+</html>
